@@ -1,7 +1,7 @@
 /* BASSEM — Service Worker
    شبكة أولاً (تحديثات تظهر فورًا) + نسخة احتياطية للعمل بدون إنترنت
    + استقبال ضغطة الإشعار وفتح المحادثة */
-const CACHE = 'bassem-shell-v5';
+const CACHE = 'bassem-shell-v6';
 const ASSETS = [
   './', './index.html', './styles.css', './config.js', './app.js',
   './icon.svg', './icon-192.png', './icon-512.png', './manifest.webmanifest'
