@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>BASSEM — دردشة آمنة</title>
+<meta name="description" content="BASSEM — تطبيق دردشة آمن وسريع بين الأصدقاء" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#070a12" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="BASSEM" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.aladhan.com; base-uri 'none'; form-action 'self'" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cinzel:wght@600;700;800&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<!-- ============ SETUP ============ -->
+<section id="setupView" class="screen center" hidden>
+  <div class="setup-card">
+    <div class="brand brand-sm">BASSEM</div>
+    <h2>خطوة أخيرة قبل التشغيل</h2>
+    <p class="muted">التطبيق محتاج يتربط بقاعدة بيانات مجانية من <b>Supabase</b> (تسجيل دخول + رسايل لحظية + ستوريهات + حماية).</p>
+    <ol class="steps">
+      <li>اعمل مشروع مجاني على <code>supabase.com</code>.</li>
+      <li>افتح <b>SQL Editor</b> والصق محتوى ملف <code>supabase.sql</code> واضغط <b>Run</b>.</li>
+      <li>من <b>Authentication → Providers → Email</b> اقفل خيار <b>Confirm email</b> (مهم — الدخول باسم مستخدم بدون إيميل).</li>
+      <li>افتح <code>config.js</code> وحط فيه <b>Project URL</b> و <b>anon key</b> من <b>Settings → API</b>.</li>
+      <li>افتح الصفحة تاني 👌</li>
+    </ol>
+    <p class="muted small">لو عايز تشوف الشكل بس قبل الإعداد: افتح <code>index.html?demo</code></p>
+  </div>
+</section>
+
+<!-- ============ AUTH ============ -->
+<section id="authView" class="screen center" hidden>
+  <div class="auth-wrap">
+    <header class="brand-hero">
+      <h1 class="brand brand-xl">BASSEM</h1>
+      <div class="brand-line"></div>
+      <p class="brand-verse" lang="ar">﴿ وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ ﴾</p>
+      <p class="brand-sub">دردشة آمنة بين الأصدقاء</p>
+    </header>
+
+    <div class="auth-card">
+      <div class="tabs" role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
+        <button class="tab active" data-mode="login" type="button">تسجيل الدخول</button>
+        <button class="tab" data-mode="signup" type="button">حساب جديد</button>
+      </div>
+
+      <form id="authForm" novalidate>
+        <label class="field" id="nameField" hidden>
+          <span>اسمك اللي هيظهر للأصحاب</span>
+          <input id="authName" type="text" maxlength="40" autocomplete="name" placeholder="مثال: باسم أحمد" />
+        </label>
+
+        <label class="field">
+          <span>اسم المستخدم</span>
+          <input id="authUser" type="text" dir="ltr" autocomplete="username" placeholder="bassem_2026" required />
+          <small class="hint">حروف أو أرقام أو _ (3–20 حرف، بدون مسافات)</small>
+        </label>
+
+        <label class="field">
+          <span>كلمة السر</span>
+          <input id="authPassword" type="password" dir="ltr" minlength="8" autocomplete="current-password" placeholder="8 حروف على الأقل" required />
+        </label>
+
+        <p id="authMsg" class="auth-msg" role="status" aria-live="polite"></p>
+        <p id="authNote" class="auth-note" hidden>مفيش إيميل خالص — اسم المستخدم وكلمة السر هما مفتاحك. احفظ كلمة السر كويس 🔑</p>
+
+        <button id="authSubmit" class="btn btn-primary btn-block" type="submit">دخول</button>
+      </form>
+
+      <ul class="secure-row">
+        <li><span>🔒</span> كلمة السر مشفّرة</li>
+        <li><span>🛡️</span> حماية على مستوى البيانات</li>
+        <li><span>🔐</span> اتصال مشفّر</li>
+      </ul>
+    </div>
+
+    <p class="muted small demo-hint">تجربة سريعة للشكل: افتح <code>index.html?demo</code></p>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="appView" class="screen" hidden>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head">
+        <div class="brand brand-xs">BASSEM</div>
+        <button id="newChatBtn" class="icon-btn" type="button" title="البحث عن مستخدمين / محادثة جديدة" aria-label="البحث عن مستخدمين / محادثة جديدة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span id="newChatBadge" class="side-badge" hidden></span>
+        </button>
+      </div>
+
+      <div class="me" id="meBox"></div>
+
+      <div class="stories" id="storiesBar" aria-label="الستوريهات"></div>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
+        <input id="searchInput" type="search" placeholder="ابحث في المحادثات..." />
+      </div>
+
+      <div class="conv-list" id="convList"></div>
+
+      <div class="side-foot">
+        <div class="foot-left">
+          <button id="prayerBtn" class="icon-btn prayer" type="button" title="مواقيت الصلاة والتذكير" aria-label="مواقيت الصلاة والتذكير">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 14.4A8.6 8.6 0 1 1 10.4 3.5a6.9 6.9 0 0 0 10.2 10.9Z"/><path d="M17.6 3.4l.62 1.55 1.63.14-1.25 1.08.37 1.6-1.37-.93-1.44.93.4-1.6-1.27-1.08 1.63-.14z"/></svg>
+          </button>
+          <button id="notifyBtn" class="icon-btn bell" type="button" title="تنبيهات الرسايل" aria-label="تنبيهات الرسايل">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/><line class="bell-slash" x1="3" y1="3" x2="21" y2="21"/></svg>
+          </button>
+          <div class="theme-wrap">
+          <button id="themeBtn" class="icon-btn" type="button" title="ألوان التطبيق" aria-label="ألوان التطبيق">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3 3h-2a2 2 0 0 0-1.5 3.3c.5.6.2 1.7-1 2.4a9 9 0 0 1-1.5.3Z"/><circle cx="7.5" cy="11.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="11.5" r="1"/></svg>
+          </button>
+          <div class="theme-pop" id="themePop" hidden>
+            <div class="theme-title">ألوان التطبيق</div>
+            <div class="swatches" id="themeSwatches"></div>
+          </div>
+        </div>
+        </div>
+        <span class="muted small secure-badge">🛡️ محمي</span>
+        <button id="signOutBtn" class="btn btn-ghost btn-sm" type="button">خروج</button>
+      </div>
+    </aside>
+
+    <main class="chat">
+      <header class="chat-head">
+        <button class="icon-btn back-btn" id="backBtn" type="button" aria-label="رجوع للقائمة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <div class="chat-title-wrap">
+          <div class="chat-title-row">
+            <div class="chat-title" id="chatTitle">اختر محادثة</div>
+            <span class="streak-badge" id="chatStreak" hidden></span>
+          </div>
+          <div class="chat-sub" id="chatSub"></div>
+        </div>
+        <div class="chat-actions" id="callActions" hidden>
+          <button class="icon-btn" id="callAudioBtn" type="button" title="مكالمة صوتية" aria-label="مكالمة صوتية">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+          </button>
+          <button class="icon-btn" id="callVideoBtn" type="button" title="مكالمة فيديو" aria-label="مكالمة فيديو">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10.5 4.2-2.6a.6.6 0 0 1 .8.5v7.2a.6.6 0 0 1-.8.5L16 13.5"/></svg>
+          </button>
+        </div>
+        <div class="chat-avatar" id="chatAvatar"></div>
+      </header>
+
+      <div class="messages" id="messages">
+        <div class="empty-chat">
+          <div class="brand brand-md">BASSEM</div>
+          <p>ابدأ محادثة جديدة من القائمة</p>
+        </div>
+      </div>
+
+      <div class="typing" id="typingBar" hidden></div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <button type="button" class="icon-btn" id="attachBtn" title="إرفاق صورة" aria-label="إرفاق صورة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.05 12.2 20.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.9l8.5-8.5"/></svg>
+        </button>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+        <input type="file" id="storyFile" accept="image/*,video/*" hidden />
+        <textarea id="msgInput" rows="1" maxlength="4000" placeholder="اكتب رسالة..." aria-label="نص الرسالة"></textarea>
+        <button class="btn btn-primary btn-send" type="submit" aria-label="إرسال">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </button>
+      </form>
+    </main>
+  </div>
+</section>
+
+<!-- ============ NEW CHAT MODAL ============ -->
+<div id="newChatModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">البحث عن المستخدمين</h3>
+      <button id="modalClose" class="icon-btn" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="search modal-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
+      <input id="peopleSearch" type="search" placeholder="ابحث باسم المستخدم أو الاسم..." />
+    </div>
+    <p class="people-hint">ابحث عن أي حد بالاسم أو @اسم_المستخدم وابعتله طلب محادثة. المحادثة مش هتفتح غير لما هو يوافق، وطلبات الناس اللي عايزين يكلموك هتظهرلك هنا وفي القائمة للموافقة أو الرفض.</p>
+    <div class="people" id="peopleList"></div>
+  </div>
+</div>
+
+<!-- ============ PROFILE ============ -->
+<div id="profileModal" class="modal" hidden>
+  <div class="modal-card profile-card" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+    <div class="modal-head">
+      <h3 id="profileTitle">الملف الشخصي</h3>
+      <button id="profileClose" class="icon-btn" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="profile-top">
+      <div class="profile-avatar-wrap">
+        <div id="profileAvatar"></div>
+        <button id="avatarBtn" class="profile-cam" type="button" title="تغيير الصورة" aria-label="تغيير الصورة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+        </button>
+        <input type="file" id="avatarInput" accept="image/*" hidden />
+      </div>
+      <div class="profile-uname" id="profileUsername"></div>
+    </div>
+    <label class="field">
+      <span>الاسم اللي هيظهر للأصحاب</span>
+      <input id="profileName" type="text" maxlength="40" placeholder="اسمك" />
+    </label>
+    <label class="field">
+      <span>مكانك (بيظهر للأصحاب)</span>
+      <input id="profileLocation" type="text" maxlength="60" placeholder="مثال: القاهرة، مصر" />
+    </label>
+    <label class="toggle-row profile-toggle">
+      <span>إظهار آخر ظهور للأصحاب</span>
+      <input type="checkbox" id="profileShowLastSeen" class="toggle" />
+    </label>
+    <p id="profileMsg" class="auth-msg" role="status" aria-live="polite"></p>
+    <div class="compose-actions">
+      <button id="profileCancel" class="btn btn-ghost" type="button">إلغاء</button>
+      <button id="profileSave" class="btn btn-primary" type="button">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STORY COMPOSE ============ -->
+<div id="storyCompose" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="storyComposeTitle">
+    <div class="modal-head">
+      <h3 id="storyComposeTitle">قصة جديدة</h3>
+      <button id="storyComposeClose" class="icon-btn" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="story-preview" id="storyPreview"></div>
+    <input id="storyCaption" class="caption-input" maxlength="120" placeholder="اكتب حاجة على القصة (اختياري)" />
+    <div class="compose-actions">
+      <button id="storyCancel" class="btn btn-ghost" type="button">إلغاء</button>
+      <button id="storyPublish" class="btn btn-primary" type="button">نشر لمدة 24 ساعة</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ STORY VIEWER ============ -->
+<div id="storyViewer" class="story-modal" hidden>
+  <div class="story-card">
+    <div class="story-bars" id="storyBars"></div>
+    <div class="story-head">
+      <div id="storyAvatar"></div>
+      <div class="story-head-info">
+        <div class="story-name" id="storyName"></div>
+        <div class="story-time" id="storyTime"></div>
+      </div>
+      <button id="storyClose" class="icon-btn" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="story-media" id="storyMedia"></div>
+    <div class="story-caption" id="storyCaptionView"></div>
+    <div class="story-foot" id="storyFoot"></div>
+    <button class="story-nav prev" id="storyPrev" type="button" aria-label="القصة السابقة"></button>
+    <button class="story-nav next" id="storyNext" type="button" aria-label="القصة التالية"></button>
+  </div>
+</div>
+
+<!-- ============ INCOMING CALL ============ -->
+<div id="incomingCall" class="call-modal" hidden>
+  <div class="incoming-card" role="dialog" aria-modal="true" aria-labelledby="incomingName">
+    <div class="incoming-ring">
+      <div id="incomingAvatar"></div>
+    </div>
+    <div class="incoming-name" id="incomingName"></div>
+    <div class="incoming-sub" id="incomingKind">مكالمة واردة</div>
+    <div class="incoming-note">🔒 اتصال مباشر مشفّر بين الجهازين</div>
+    <div class="incoming-actions">
+      <button id="callDecline" class="call-btn decline" type="button" aria-label="رفض المكالمة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+        <span>رفض</span>
+      </button>
+      <button id="callAccept" class="call-btn accept" type="button" aria-label="قبول المكالمة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+        <span>قبول</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ACTIVE CALL ============ -->
+<div id="callOverlay" class="call-modal" hidden>
+  <div class="call-screen" id="callScreen" role="dialog" aria-modal="true" aria-label="مكالمة">
+    <video id="remoteVideo" class="remote-video" autoplay playsinline></video>
+    <audio id="remoteAudio" autoplay></audio>
+    <div class="call-fallback" id="callFallback">
+      <div class="call-avatar" id="callAvatar"></div>
+      <div class="call-name" id="callName"></div>
+      <div class="call-state" id="callState">جاري الاتصال…</div>
+      <div class="call-timer" id="callTimer" hidden>00:00</div>
+    </div>
+    <video id="localVideo" class="local-preview" autoplay playsinline muted hidden></video>
+    <div class="call-top">
+      <span class="call-pill" id="callKind">مكالمة صوتية</span>
+      <span class="call-pill secure">🔒 مشفّرة</span>
+    </div>
+    <div class="call-bar">
+      <button id="callMute" class="call-btn" type="button" aria-label="كتم الصوت" title="كتم الصوت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/><line class="slash" x1="4" y1="4" x2="20" y2="20"/></svg>
+      </button>
+      <button id="callCam" class="call-btn" type="button" aria-label="إيقاف الكاميرا" title="إيقاف الكاميرا">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10.5 4.2-2.6a.6.6 0 0 1 .8.5v7.2a.6.6 0 0 1-.8.5L16 13.5"/><line class="slash" x1="2" y1="2" x2="22" y2="22"/></svg>
+      </button>
+      <button id="callEnd" class="call-btn decline" type="button" aria-label="إنهاء المكالمة" title="إنهاء المكالمة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PRAYER TIMES ============ -->
+<div id="prayerModal" class="modal" hidden>
+  <div class="modal-card prayer-card" role="dialog" aria-modal="true" aria-labelledby="prayerTitle">
+    <div class="modal-head">
+      <h3 id="prayerTitle">🕌 مواقيت الصلاة</h3>
+      <button id="prayerClose" class="icon-btn" type="button" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="prayer-selects">
+      <label class="prayer-field">
+        <span>المدينة</span>
+        <select id="prayerCity"></select>
+      </label>
+      <label class="prayer-field">
+        <span>طريقة الحساب</span>
+        <select id="prayerMethod">
+          <option value="5">الهيئة المصرية</option>
+          <option value="4">أم القرى</option>
+          <option value="3">رابطة العالم الإسلامي</option>
+          <option value="2">أمريكا الشمالية</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="prayer-next" id="prayerNext" hidden>
+      <div class="pn-label">الصلاة الجاية</div>
+      <div class="pn-main"><span id="prayerNextName">العصر</span><b id="prayerNextTime">٣:٤٢ م</b></div>
+      <div class="pn-count" id="prayerNextCount"></div>
+    </div>
+
+    <div class="prayer-loading" id="prayerLoading" hidden>بنجيب المواقيت…</div>
+    <div class="prayer-error" id="prayerError" hidden></div>
+    <div class="prayer-list" id="prayerList"></div>
+
+    <div class="prayer-toggles">
+      <label class="toggle-row">
+        <span>تذكير بالصلوات الخمس</span>
+        <input type="checkbox" id="prayerEnabled" class="toggle" />
+      </label>
+      <label class="toggle-row">
+        <span>الصلاة على النبي كل ١٠ دقايق</span>
+        <input type="checkbox" id="salawatEnabled" class="toggle" />
+      </label>
+      <label class="toggle-row">
+        <span>صوت التذكير 🔔</span>
+        <input type="checkbox" id="prayerSound" class="toggle" />
+      </label>
+    </div>
+
+    <label class="prayer-field adhan-voice-field">
+      <span>صوت الأذان (اختر المؤذن)</span>
+      <select id="adhanVoice"></select>
+    </label>
+
+    <p class="prayer-note">التذكيرات بتشتغل والتطبيق مفتوح أو مفتوح في الخلفية — ولو فعّلت الجرس 🔔 بتوصلك كإشعار برّه التطبيق.</p>
+    <button id="prayerTest" class="btn btn-ghost btn-sm" type="button">جرّب التذكير والصوت</button>
+  </div>
+</div>
+
+<!-- ============ PRAYER REMINDER ============ -->
+<div id="prayerReminder" class="prayer-modal" hidden>
+  <div class="prayer-pop" role="dialog" aria-modal="true" aria-labelledby="prName">
+    <div class="pp-halo"></div>
+    <div class="pp-icon">🕌</div>
+    <div class="pp-kicker">حان الآن وقت صلاة</div>
+    <div class="pp-name" id="prName">العصر</div>
+    <div class="pp-time" id="prTime">٣:٤٢ م</div>
+    <div class="pp-verse">﴿ إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَّوْقُوتًا ﴾</div>
+    <div class="pp-actions">
+      <button id="prPrayed" class="btn btn-primary" type="button">صلّيت ✅</button>
+      <button id="prLater" class="btn btn-ghost" type="button">بعدين</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SALAWAT CARD ============ -->
+<div id="salawatCard" class="salawat-card" hidden role="status" aria-live="polite">
+  <div class="sc-badge">ﷺ</div>
+  <div class="sc-body">
+    <div class="sc-title">صلّي على النبي</div>
+    <div class="sc-text">اللهم صلِّ وسلِّم على نبينا محمد</div>
+  </div>
+  <button id="salawatClose" class="icon-btn sc-close" type="button" aria-label="إغلاق">✕</button>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
