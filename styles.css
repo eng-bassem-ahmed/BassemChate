@@ -202,7 +202,6 @@ body:not(.app-mode) .orbs{position:absolute}
   padding:6px 10px;border-radius:99px;
 }
 .secure-row span{font-size:12px}
-.demo-hint{text-align:center;margin-top:18px}
 .muted{color:var(--muted)}
 .small{font-size:12.5px;line-height:1.7}
 
